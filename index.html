@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0C">
+<title>Weeks — Your life in weeks</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0B0C;--ink:#EDEDEF;--mut:#8A8A90;--dim:#4A4A50;--dot:#2E2E33;--lived:#EDEDEF;--now:#E5484D}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:'Space Mono',monospace;min-height:100vh;min-height:100dvh}
+.wrap{max-width:440px;margin:0 auto;padding:26px 20px 44px}
+.eyebrow{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+h1{font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+h1 span{color:var(--now)}
+.btn{display:block;width:100%;padding:15px;border:none;border-radius:8px;font-family:'Space Mono',monospace;font-size:13px;font-weight:700;letter-spacing:.08em;cursor:pointer;text-transform:uppercase}
+.btn:active{transform:scale(.98)}
+.btn-w{background:var(--ink);color:var(--bg)}
+.btn-ghost{background:transparent;border:1px solid var(--dot);color:var(--mut)}
+input{width:100%;background:#141416;border:1px solid var(--dot);border-radius:8px;padding:13px;color:var(--ink);font-family:'Space Mono',monospace;font-size:15px;outline:none}
+input:focus{border-color:var(--ink)}
+label{display:block;font-size:11px;color:var(--mut);margin:16px 0 7px;letter-spacing:.08em;text-transform:uppercase}
+canvas{width:100%;display:block;margin-top:16px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
+.stat{border:1px solid var(--dot);border-radius:9px;padding:11px 4px;text-align:center}
+.stat b{font-size:19px;display:block;font-variant-numeric:tabular-nums}
+.stat span{font-size:8px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.hidden{display:none!important}
+</style>
+<link rel="manifest" href="manifest.json">
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+</head>
+<body>
+<div class="wrap">
+
+<div id="setup">
+  <div class="eyebrow">WEEKS</div>
+  <h1 style="margin:12px 0 8px">A life is about<br>4,000 weeks.<br><span>Here are yours.</span></h1>
+  <p style="color:var(--mut);font-size:12.5px;line-height:1.7;margin-bottom:4px">One dot per week. Filled dots are spent. The red one is now.</p>
+  <label>Your birthdate</label>
+  <input type="date" id="bday">
+  <label>Show until age</label>
+  <input type="number" id="until" value="80" inputmode="numeric">
+  <div style="height:20px"></div>
+  <button class="btn btn-w" onclick="build()">Show me</button>
+</div>
+
+<div id="chart" class="hidden">
+  <div style="display:flex;justify-content:space-between;align-items:baseline">
+    <div class="eyebrow">WEEKS / YOUR LIFE</div>
+    <button onclick="edit()" style="background:none;border:none;color:var(--dim);font-size:11px;cursor:pointer;font-family:'Space Mono',monospace">EDIT</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="s-lived">0</b><span>lived</span></div>
+    <div class="stat"><b id="s-left" style="color:var(--now)">0</b><span>remaining</span></div>
+    <div class="stat"><b id="s-pct">0%</b><span>spent</span></div>
+  </div>
+  <canvas id="cv"></canvas>
+  <p style="color:var(--dim);font-size:11px;line-height:1.7;margin-top:12px">The dots don't tell you what to do with the week.<br>They just make sure you know it's being spent.</p>
+  <div style="height:14px"></div>
+  <button class="btn btn-w" onclick="downloadChart()">Download your chart</button>
+</div>
+
+</div>
+<script>
+const store={m:{},get(k,d){try{const v=localStorage.getItem('wk_'+k);return v!==null?JSON.parse(v):d}catch(e){return k in this.m?this.m[k]:d}},set(k,v){try{localStorage.setItem('wk_'+k,JSON.stringify(v))}catch(e){this.m[k]=v}}};
+let cfg=store.get('cfg',null);
+function build(){
+  const b=document.getElementById('bday').value;
+  const u=parseInt(document.getElementById('until').value)||80;
+  if(!b){document.getElementById('bday').style.borderColor='#E5484D';return}
+  cfg={bday:b,until:Math.min(110,Math.max(30,u))};
+  store.set('cfg',cfg);show();
+}
+function edit(){
+  document.getElementById('chart').classList.add('hidden');
+  document.getElementById('setup').classList.remove('hidden');
+  document.getElementById('bday').value=cfg.bday;
+  document.getElementById('until').value=cfg.until;
+}
+function show(){
+  document.getElementById('setup').classList.add('hidden');
+  document.getElementById('chart').classList.remove('hidden');
+  const born=new Date(cfg.bday);
+  const totalWeeks=cfg.until*52;
+  const lived=Math.max(0,Math.min(totalWeeks,Math.floor((Date.now()-born)/(7*86400000))));
+  document.getElementById('s-lived').textContent=lived.toLocaleString();
+  document.getElementById('s-left').textContent=(totalWeeks-lived).toLocaleString();
+  document.getElementById('s-pct').textContent=Math.round(lived/totalWeeks*100)+'%';
+  draw(lived,totalWeeks,cfg.until);
+}
+function draw(lived,total,untilAge){
+  const cv=document.getElementById('cv');
+  const cols=52,rows=untilAge;
+  const W=1080; // export-quality
+  const pad=40,gap=4;
+  const cell=(W-pad*2-gap*(cols-1))/cols;
+  const H=pad*2+rows*cell+(rows-1)*gap+90;
+  cv.width=W;cv.height=H;
+  const c=cv.getContext('2d');
+  c.fillStyle='#0B0B0C';c.fillRect(0,0,W,H);
+  for(let r=0;r<rows;r++){
+    for(let q=0;q<cols;q++){
+      const i=r*cols+q;
+      const x=pad+q*(cell+gap)+cell/2, y=pad+r*(cell+gap)+cell/2;
+      c.beginPath();c.arc(x,y,cell/2,0,7);
+      if(i<lived){c.fillStyle='#EDEDEF';c.fill()}
+      else if(i===lived){c.fillStyle='#E5484D';c.fill()}
+      else{c.strokeStyle='#2E2E33';c.lineWidth=1.5;c.stroke()}
+    }
+  }
+  c.fillStyle='#4A4A50';c.font='700 26px "Space Mono",monospace';
+  c.fillText('MY LIFE IN WEEKS',pad,H-42);
+  c.textAlign='right';c.fillStyle='#E5484D';
+  c.fillText(Math.round(lived/total*100)+'% SPENT',W-pad,H-42);
+  c.textAlign='left';
+}
+function downloadChart(){
+  const a=document.createElement('a');
+  a.download='my-life-in-weeks.png';
+  a.href=document.getElementById('cv').toDataURL('image/png');
+  a.click();if(typeof GK!=='undefined')GK.win();
+}
+if(cfg)show();
+</script>
+<script>
+const GK_CONFIG={app:'Weeks',pkg:'com.tigerbrands.weeks',accent:'#E5484D',bg:'#0B0B0C',ink:'#EDEDEF',
+  onboard:[{h:'A life is about 4,000 weeks',p:'One dot per week. Filled dots are spent. The red one is now. Not morbid — clarifying.'},{h:'Enter your birthdate',p:'See your chart, then download it as an image and keep it somewhere you will see it every day.'}],askAfterWins:1};
+const GK={
+  s:{get(k,d){try{const v=localStorage.getItem('gk_'+GK_CONFIG.app+'_'+k);return v!==null?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gk_'+GK_CONFIG.app+'_'+k,JSON.stringify(v))}catch(e){}}},
+  css(){const c=GK_CONFIG;const st=document.createElement('style');
+    st.textContent=`.gk-ov{position:fixed;inset:0;background:${c.bg}F2;z-index:900;display:flex;align-items:center;justify-content:center;padding:26px;backdrop-filter:blur(4px)}
+.gk-card{background:${c.bg};border:1px solid ${c.accent}66;border-radius:16px;padding:26px 22px;max-width:360px;width:100%;color:${c.ink};font-family:system-ui,sans-serif;box-shadow:0 20px 60px -20px rgba(0,0,0,.45)}
+.gk-h{font-size:21px;font-weight:700;margin-bottom:8px;line-height:1.15}
+.gk-p{font-size:14px;line-height:1.6;opacity:.75;margin-bottom:18px}
+.gk-btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;background:${c.accent};color:${c.bg};font-size:15px;font-weight:700;cursor:pointer;font-family:system-ui,sans-serif}
+.gk-ghost{background:transparent;color:${c.ink};opacity:.55;border:none;width:100%;padding:12px;font-size:13px;cursor:pointer;font-family:system-ui,sans-serif}
+.gk-dots{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
+.gk-dot{width:7px;height:7px;border-radius:50%;background:${c.ink};opacity:.25}
+.gk-dot.on{background:${c.accent};opacity:1}
+.gk-foot{text-align:center;padding:22px 0 6px;font-family:monospace;font-size:10.5px;letter-spacing:.08em}
+.gk-foot a{color:${c.accent};text-decoration:none;opacity:.85}`;
+    document.head.appendChild(st)},
+  onboard(){if(GK.s.get('onboarded',false))return;
+    let i=0;const ov=document.createElement('div');ov.className='gk-ov';
+    const render=()=>{const step=GK_CONFIG.onboard[i];
+      ov.innerHTML=`<div class="gk-card"><div class="gk-dots">${GK_CONFIG.onboard.map((_,j)=>`<div class="gk-dot ${j===i?'on':''}"></div>`).join('')}</div><div class="gk-h">${step.h}</div><div class="gk-p">${step.p}</div><button class="gk-btn" id="gk-next">${i<GK_CONFIG.onboard.length-1?'Next':"Let's go"}</button></div>`;
+      ov.querySelector('#gk-next').onclick=()=>{i++;if(i>=GK_CONFIG.onboard.length){GK.s.set('onboarded',true);ov.remove()}else render()}};
+    render();document.body.appendChild(ov)},
+  win(){const wins=GK.s.get('wins',0)+1;GK.s.set('wins',wins);
+    const state=GK.s.get('review','pending');
+    if(state==='done'||state==='never')return;
+    const threshold=state==='later'?GK.s.get('nextAsk',999):GK_CONFIG.askAfterWins;
+    if(wins>=threshold)setTimeout(()=>GK.gate(wins),900)},
+  gate(wins){const ov=document.createElement('div');ov.className='gk-ov';
+    ov.innerHTML=`<div class="gk-card"><div class="gk-h">Is ${GK_CONFIG.app} actually helping you?</div><div class="gk-p">Honest answer — it decides what I build next.</div><button class="gk-btn" id="gk-yes">Yes, it's working</button><button class="gk-ghost" id="gk-no">Not really</button></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#gk-yes').onclick=()=>{
+      ov.querySelector('.gk-card').innerHTML=`<div class="gk-h">That's the goal 🤝</div><div class="gk-p">A 30-second review is what keeps a free, no-ads app alive on the Play Store. Would you leave one?</div><button class="gk-btn" id="gk-rate">Leave a review</button><button class="gk-ghost" id="gk-later">Maybe later</button>`;
+      ov.querySelector('#gk-rate').onclick=()=>{GK.s.set('review','done');window.open('market://details?id='+GK_CONFIG.pkg);ov.remove()};
+      ov.querySelector('#gk-later').onclick=()=>{const again=GK.s.get('review','pending')==='later';GK.s.set('review',again?'never':'later');GK.s.set('nextAsk',wins+10);ov.remove()}};
+    ov.querySelector('#gk-no').onclick=()=>{GK.s.set('review','never');
+      ov.querySelector('.gk-card').innerHTML=`<div class="gk-h">Tell me what's wrong.</div><div class="gk-p">I read every email and ship fixes fast. What's not working for you?</div><button class="gk-btn" id="gk-mail">Email the developer</button><button class="gk-ghost" id="gk-skip">Skip</button>`;
+      ov.querySelector('#gk-mail').onclick=()=>{GK.feedback('Something is not working for me');ov.remove()};
+      ov.querySelector('#gk-skip').onclick=()=>ov.remove()}},
+  feedback(subject){location.href='mailto:support@tigerbrandsglobal.com?subject='+encodeURIComponent('['+GK_CONFIG.app+'] '+(subject||'Feedback'))+'&body='+encodeURIComponent('App: '+GK_CONFIG.app+'\n\n')},
+  footer(){const f=document.createElement('div');f.className='gk-foot';
+    f.innerHTML=`<a href="#" onclick="GK.feedback();return false">FEEDBACK & IDEAS → SUPPORT@TIGERBRANDSGLOBAL.COM</a>`;
+    (document.querySelector('.wrap')||document.body).appendChild(f)},
+  offer(){},
+  init(){GK.css();GK.footer();GK.onboard()}
+};
+GK.init();
+</script>
+</body>
+</html>
