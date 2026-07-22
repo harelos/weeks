@@ -117,6 +117,7 @@ function draw(lived,total,untilAge){
   c.textAlign='left';
 }
 function downloadChart(){
+  if(typeof Billing!=='undefined'&&!Billing.requirePro('download'))return;
   const a=document.createElement('a');
   a.download='my-life-in-weeks.png';
   a.href=document.getElementById('cv').toDataURL('image/png');
@@ -173,5 +174,6 @@ const GK={
 };
 GK.init();
 </script>
+<script src="billing.js"></script>
 </body>
 </html>
