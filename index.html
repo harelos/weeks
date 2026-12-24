@@ -126,7 +126,7 @@ function downloadChart(){
 if(cfg)show();
 </script>
 <script>
-const GK_CONFIG={app:'Weeks',pkg:'com.tigerbrands.weeks',accent:'#E5484D',bg:'#0B0B0C',ink:'#EDEDEF',
+const GK_CONFIG={app:'Weeks',pkg:'com.tigerbrandsglobal.weeks',accent:'#E5484D',bg:'#0B0B0C',ink:'#EDEDEF',
   onboard:[{h:'A life is about 4,000 weeks',p:'One dot per week. Filled dots are spent. The red one is now. Not morbid — clarifying.'},{h:'Enter your birthdate',p:'See your chart, then download it as an image and keep it somewhere you will see it every day.'}],askAfterWins:1};
 const GK={
   s:{get(k,d){try{const v=localStorage.getItem('gk_'+GK_CONFIG.app+'_'+k);return v!==null?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gk_'+GK_CONFIG.app+'_'+k,JSON.stringify(v))}catch(e){}}},
