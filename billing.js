@@ -19,7 +19,7 @@ let ov=document.getElementById('pwOv');if(!ov){ov=document.createElement('div');
 ov.innerHTML='<div class="pw-sheet"><button class="pw-x" onclick="Billing.closePaywall()">\u00d7</button>'+
 '<div class="pw-t">'+CFG.title+'</div><div class="pw-sub">'+CFG.sub+'</div>'+
 '<ul class="pw-b">'+CFG.benefits.map(b=>'<li>'+b+'</li>').join('')+'</ul>'+
-'<div class="pw-trust">No account. No ads. Everything stays on your phone.</div>'+
+'<div class="pw-trust">No account. No ads. Your entries stay on your phone.</div>'+
 '<div class="pw-plans" id="pwPlans"></div>'+
 '<button class="pw-cta" id="pwCta" onclick="Billing._buy()">Continue</button>'+
 '<div class="pw-risk">Unlocks instantly \u00b7 cancel anytime in Google Play</div>'+
